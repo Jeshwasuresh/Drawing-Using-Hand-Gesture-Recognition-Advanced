@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HandVision Pro - AI Hand Tracking</title>
+
+    <meta name="description" content="AI-powered hand tracking and finger counting application using MediaPipe. Premium UI with real-time feedback.">
+    <meta name="keywords" content="MediaPipe, Hand Tracking, Finger Count, AI, Computer Vision, JavaScript">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+
+    <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+
+    <!-- Landing Page Overlay -->
+    <div id="landing-page" class="overlay-screen">
+        <div class="landing-content">
+            <div class="logo large">HANDVISION <span style="font-weight:300;">PRO</span></div>
+            <h1>Experience Next-Gen Hand Tracking</h1>
+            <p>Our advanced AI recognizes your hand gestures in real-time. Count fingers, detect hand orientation, and interact with the digital world using just your hands.</p>
+
+            <div class="feature-list">
+                <div class="feature-item">
+                    <i data-lucide="zap"></i>
+                    <span>Real-time Detection</span>
+                </div>
+                <div class="feature-item">
+                    <i data-lucide="pen-tool"></i>
+                    <span>Air Canvas Writing</span>
+                </div>
+                <div class="feature-item">
+                    <i data-lucide="shield-check"></i>
+                    <span>Privacy First</span>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button id="start-btn" class="primary-btn">
+                    <i data-lucide="play"></i>
+                    START TRACKING
+                </button>
+                <button id="canvas-btn" class="primary-btn secondary">
+                    <i data-lucide="pencil"></i>
+                    AIR CANVAS
+                </button>
+            </div>
+
+            <div id="permission-error" class="error-msg hidden">
+                <i data-lucide="alert-circle"></i>
+                <span>Please allow camera access to continue.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">HANDVISION <span style="font-weight:300;">PRO</span></div>
+
+        <button id="back-btn" class="action-btn secondary hidden">
+            <i data-lucide="arrow-left"></i> BACK TO HOME
+        </button>
+
+        <!-- Canvas Controls -->
+        <div id="canvas-controls" class="control-group hidden">
+            <label><i data-lucide="palette"></i> BRUSH COLOR</label>
+            <div class="color-picker">
+                <div class="color-dot active" style="background:#00f2fe;" data-color="#00f2fe"></div>
+                <div class="color-dot" style="background:#f472b6;" data-color="#f472b6"></div>
+                <div class="color-dot" style="background:#a855f7;" data-color="#a855f7"></div>
+                <div class="color-dot" style="background:#22c55e;" data-color="#22c55e"></div>
+                <div class="color-dot" style="background:#ef4444;" data-color="#ef4444"></div>
+                <div class="color-dot" style="background:#ffffff;" data-color="#ffffff"></div>
+            </div>
+
+            <div class="slider-container" style="margin-top:1rem;">
+                <div style="display:flex;justify-content:space-between;">
+                    <label>Brush Size</label>
+                    <span id="brushSizeValue" class="value-display">5px</span>
+                </div>
+                <input type="range" id="brushSize" min="2" max="30" value="5">
+            </div>
+
+            <button id="clear-canvas" class="action-btn" style="margin-top:1rem;">
+                <i data-lucide="trash-2"></i> CLEAR CANVAS
+            </button>
+
+            <!-- Gesture Legend -->
+            <div class="gesture-legend">
+                <div class="gesture-legend-title">
+                    <i data-lucide="hand"></i> GESTURE GUIDE
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">☝️</span>
+                    <div class="gesture-desc">
+                        <b>Draw</b>
+                        <span>Index finger only</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">✌️</span>
+                    <div class="gesture-desc">
+                        <b>Drag stroke</b>
+                        <span>Index + middle near a line</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">🤟</span>
+                    <div class="gesture-desc">
+                        <b>Shrink brush</b>
+                        <span>3 fingers (index + middle + ring)</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">🖖</span>
+                    <div class="gesture-desc">
+                        <b>Grow brush</b>
+                        <span>4 fingers (all except thumb)</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">⏱️</span>
+                    <div class="gesture-desc">
+                        <b>Shape snap</b>
+                        <span>Draw shape, hold still 5 s</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">🖐️</span>
+                    <div class="gesture-desc">
+                        <b>Clear all</b>
+                        <span>All 5 fingers up (~15 frames)</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">👍</span>
+                    <div class="gesture-desc">
+                        <b>Thumbs Up</b>
+                        <span>Save Canvas</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">🤙</span>
+                    <div class="gesture-desc">
+                        <b>Pinky Promise</b>
+                        <span>Color: Pink</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">🤘</span>
+                    <div class="gesture-desc">
+                        <b>Rock On</b>
+                        <span>Color: Purple</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">🤙</span>
+                    <div class="gesture-desc">
+                        <b>Shaka / Call Me</b>
+                        <span>Color: Cyan</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">👆</span>
+                    <div class="gesture-desc">
+                        <b>L-Shape</b>
+                        <span>Undo Stroke</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">👉</span>
+                    <div class="gesture-desc">
+                        <b>Gun Shape</b>
+                        <span>Clear Canvas</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">👌</span>
+                    <div class="gesture-desc">
+                        <b>OK Proxy</b>
+                        <span>Color: White</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">🕸️</span>
+                    <div class="gesture-desc">
+                        <b>Spiderman</b>
+                        <span>Undo Stroke</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">✌️</span>
+                    <div class="gesture-desc">
+                        <b>Middle + Ring</b>
+                        <span>Color: Red</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">🖖</span>
+                    <div class="gesture-desc">
+                        <b>Index + Ring</b>
+                        <span>Color: Green</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">🤞</span>
+                    <div class="gesture-desc">
+                        <b>Ring + Pinky</b>
+                        <span>Color: Blue</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">🤌</span>
+                    <div class="gesture-desc">
+                        <b>Thumb + Middle</b>
+                        <span>Brush +</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">🤏</span>
+                    <div class="gesture-desc">
+                        <b>Thumb + Ring</b>
+                        <span>Brush -</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">✊</span>
+                    <div class="gesture-desc">
+                        <b>Fist</b>
+                        <span>Toggle UI</span>
+                    </div>
+                </div>
+                <div class="gesture-item">
+                    <span class="gesture-icon">🖐️</span>
+                    <div class="gesture-desc">
+                        <b>No Middle</b>
+                        <span>Random Color</span>
+                    </div>
+                </div>
+            </div>
+            <button id="view-signs-btn" class="action-btn" style="margin-top:1rem;">
+                <i data-lucide="info"></i> VIEW FULL SIGN LIST
+            </button>
+        </div>
+
+        <!-- Tracking Controls -->
+        <div id="tracking-controls" class="control-group">
+            <label><i data-lucide="settings-2"></i> CAMERA SETTINGS</label>
+            <div class="slider-container">
+                <div style="display:flex;justify-content:space-between;">
+                    <label>Width</label>
+                    <span id="widthValue" class="value-display">800px</span>
+                </div>
+                <input type="range" id="videoWidth" min="320" max="1280" value="800">
+            </div>
+
+            <div class="slider-container">
+                <div style="display:flex;justify-content:space-between;">
+                    <label>Height</label>
+                    <span id="heightValue" class="value-display">240px</span>
+                </div>
+                <input type="range" id="videoHeight" min="240" max="720" value="600">
+            </div>
+
+            <div class="hand-labels">
+                <div class="hand-label left">
+                    <div class="label-dot"></div>
+                    <span>Left Hand: <b id="leftHandCount">0</b></span>
+                </div>
+                <div class="hand-label right">
+                    <div class="label-dot"></div>
+                    <span>Right Hand: <b id="rightHandCount">0</b></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="control-group" style="margin-top:auto;">
+            <p style="font-size:0.75rem;color:#64748b;line-height:1.5;">
+                Advanced AI Hand Recognition. Adjust settings for optimal performance.
+            </p>
+        </div>
+    </aside>
+
+    <!-- Main Viewport -->
+    <main class="main-content">
+        <div id="canvas-container">
+            <video id="video" autoplay playsinline></video>
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <div id="stats-overlay" class="stats-overlay">
+            <div class="stat-card">
+                <i data-lucide="hand"></i>
+                <div class="stat-info">
+                    <div class="label">Total Fingers</div>
+                    <div id="fingerCount" class="value">0</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <i data-lucide="layers"></i>
+                <div class="stat-info">
+                    <div class="label">Status</div>
+                    <div id="handStatus" class="value">Awaiting Camera...</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <i data-lucide="star"></i>
+                <div class="stat-info">
+                    <div class="label">Detected Sign</div>
+                    <div id="extraSignStatus" class="value">None</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="finger-indicator" class="finger-indicator">
+            <div class="finger-dot" id="dot-1"></div>
+            <div class="finger-dot" id="dot-2"></div>
+            <div class="finger-dot" id="dot-3"></div>
+            <div class="finger-dot" id="dot-4"></div>
+            <div class="finger-dot" id="dot-5"></div>
+            <div style="width:10px;"></div>
+            <div class="finger-dot" id="dot-6"></div>
+            <div class="finger-dot" id="dot-7"></div>
+            <div class="finger-dot" id="dot-8"></div>
+            <div class="finger-dot" id="dot-9"></div>
+            <div class="finger-dot" id="dot-10"></div>
+        </div>
+    </main>
+
+    <!-- Signs Modal -->
+    <div id="signs-modal" class="overlay-screen hidden">
+        <div class="landing-content" style="max-width: 800px; text-align: left; background: var(--surface); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2><i data-lucide="sparkles"></i> 15 Extra Hand Signs</h2>
+                <button id="close-modal-btn" style="background: none; border: none; color: white; cursor: pointer; padding: 0.5rem;"><i data-lucide="x"></i></button>
+            </div>
+            <div style="max-height: 60vh; overflow-y: auto; padding-right: 1rem;">
+                <table class="signs-table" style="width: 100%; border-collapse: collapse;">
+                    <thead style="text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <tr>
+                            <th style="padding: 0.75rem;">Sign Name</th>
+                            <th style="padding: 0.75rem;">Fingers Up</th>
+                            <th style="padding: 0.75rem;">Potential Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 0.75rem;"><b>Thumbs Up</b></td><td style="padding: 0.75rem;">👍 Thumb only</td><td style="padding: 0.75rem; color: #94a3b8;">Save canvas as image</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 0.75rem;"><b>Pinky Promise</b></td><td style="padding: 0.75rem;">🤙 Pinky only</td><td style="padding: 0.75rem; color: #94a3b8;">Toggle UI overlay</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 0.75rem;"><b>Rock On</b></td><td style="padding: 0.75rem;">🤘 Index + Pinky</td><td style="padding: 0.75rem; color: #94a3b8;">Spray paint brush</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 0.75rem;"><b>Shaka / Call Me</b></td><td style="padding: 0.75rem;">🤙 Thumb + Pinky</td><td style="padding: 0.75rem; color: #94a3b8;">Recalibrate camera</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 0.75rem;"><b>L-Shape</b></td><td style="padding: 0.75rem;">👆 Thumb + Index</td><td style="padding: 0.75rem; color: #94a3b8;">Toggle Eraser</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 0.75rem;"><b>Gun Shape</b></td><td style="padding: 0.75rem;">👉 Thumb + Index + Middle</td><td style="padding: 0.75rem; color: #94a3b8;">Laser pointer</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 0.75rem;"><b>OK Proxy</b></td><td style="padding: 0.75rem;">👌 Middle + Ring + Pinky</td><td style="padding: 0.75rem; color: #94a3b8;">Undo last stroke</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 0.75rem;"><b>Spiderman</b></td><td style="padding: 0.75rem;">🕸️ Thumb + Index + Pinky</td><td style="padding: 0.75rem; color: #94a3b8;">Redo stroke</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 0.75rem;"><b>Middle + Ring</b></td><td style="padding: 0.75rem;">✌️ Middle + Ring</td><td style="padding: 0.75rem; color: #94a3b8;">Change color to Red</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 0.75rem;"><b>Index + Ring</b></td><td style="padding: 0.75rem;">🖖 Index + Ring</td><td style="padding: 0.75rem; color: #94a3b8;">Change color to Green</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 0.75rem;"><b>Ring + Pinky</b></td><td style="padding: 0.75rem;">🤞 Ring + Pinky</td><td style="padding: 0.75rem; color: #94a3b8;">Change color to Blue</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 0.75rem;"><b>Thumb + Middle</b></td><td style="padding: 0.75rem;">🤌 Thumb + Middle</td><td style="padding: 0.75rem; color: #94a3b8;">Zoom In</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 0.75rem;"><b>Thumb + Ring</b></td><td style="padding: 0.75rem;">🤏 Thumb + Ring</td><td style="padding: 0.75rem; color: #94a3b8;">Zoom Out</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 0.75rem;"><b>Fist</b></td><td style="padding: 0.75rem;">✊ All fingers closed</td><td style="padding: 0.75rem; color: #94a3b8;">Toggle UI on/off</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <td style="padding: 0.75rem;"><b>No Middle</b></td><td style="padding: 0.75rem;">🖐️ All except Middle</td><td style="padding: 0.75rem; color: #94a3b8;">Explosion clear</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/js/app.js"></script>
+    <script>lucide.createIcons();</script>
+</body>
+</html>
